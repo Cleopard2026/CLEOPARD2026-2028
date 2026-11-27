@@ -70,7 +70,7 @@ function footer(){
  $("#site-footer").outerHTML=`<footer class="footer"><div class="container"><div class="fgrid">
  <div><h3>PROJECT CLEOPARD</h3><p>Projet pédagogique de conception, de montage et de programmation d'un robot intelligent.</p></div>
  <div><h3>Navigation</h3><ul><li><a href="projet.html">Le projet</a></li><li><a href="robot.html">Le robot</a></li><li><a href="technologies.html">Technologies</a></li><li><a href="realisations.html">Réalisations</a></li></ul></div>
- <div><h3>Liens utiles</h3><ul><li><a href="actualites.html">Actualités</a></li><li><a href="documentation.html">Documentation</a></li><li><a href="contact.html">Contact</a></li><li><a href="#" onclick="alert('Mentions légales : à compléter.');return false">Mentions légales</a></li></ul></div>
+ <div><h3>Liens utiles</h3><ul><li><a href="actualites.html">Actualités</a></li><li><a href="documentation.html">Documentation</a></li><li><a href="contact.html">Contact</a></li><li><a href="mentions-legales.html">Mentions légales</a></li></ul></div>
  <div><h3>Coordonnées</h3><p>Groupe : <em>Katharina Grare,Nolan Delaloy,Valentin Lorot Petit,Ilian Buchaniec</em><br>E-mail : <em>kgrare@lyceejacquesprevert.fr</em><br>Date projet : <em>2026-2028</em></p></div></div>
  <div class="copy">© ${new Date().getFullYear()} PROJECT CLEOPARD – Tous droits réservés</div></div></footer><button id="top" title="Haut de page">↑</button>`;
  const t=$("#top");t.onclick=()=>scrollTo({top:0,behavior:"smooth"});
@@ -144,7 +144,7 @@ function highlight(){document.querySelectorAll("pre code").forEach(c=>{
  c.innerHTML=t})}
 
 /* ====== CONTACT ====== */
-const MAIL_ENDPOINT="https://formsubmit.co/ajax/kgrare@lyceejacquesprevert.fr";
+const MAIL_DEST="kgrare@lyceejacquesprevert.fr";
 function contact(){const f=$("#contactForm");if(!f)return;
  f.onsubmit=e=>{e.preventDefault();let ok=true;
   f.querySelectorAll(".err").forEach(x=>x.textContent="");
@@ -153,19 +153,10 @@ function contact(){const f=$("#contactForm");if(!f)return;
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value))err("email","Adresse e-mail invalide.");
   if(!f.consent.checked)err("consent","Votre consentement est requis.");
   if(!ok)return;
-  const btn=f.querySelector("button[type=submit]"),conf=$("#confirm"),fail=$("#confirmErr");
-  conf.style.display="none";fail.style.display="none";
-  btn.disabled=true;const label=btn.textContent;btn.textContent="Envoi en cours...";
-  const data={
-   nom:f.nom.value.trim(),prenom:f.prenom.value.trim(),email:f.email.value.trim(),
-   message:f.message.value.trim(),
-   _subject:"[CLEOPARD] "+f.sujet.value.trim(),
-   _template:"table",_captcha:"false",_honey:f._honey.value
-  };
-  fetch(MAIL_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(data)})
-   .then(r=>r.json().then(j=>({ok:r.ok,j})))
-   .then(({ok,j})=>{if(ok&&String(j.success)!=="false"){conf.style.display="block";f.reset()}else throw new Error(j.message||"Erreur")})
-   .catch(()=>{fail.style.display="block"})
-   .finally(()=>{btn.disabled=false;btn.textContent=label})}}
+  const corps="Nom : "+f.nom.value.trim()+"\r\nPrénom : "+f.prenom.value.trim()+"\r\nE-mail : "+f.email.value.trim()+"\r\n\r\n"+f.message.value.trim();
+  const lien="mailto:"+MAIL_DEST+"?subject="+encodeURIComponent("[CLEOPARD] "+f.sujet.value.trim())+"&body="+encodeURIComponent(corps);
+  $("#confirm").style.display="block";
+  window.location.href=lien;
+  f.reset()}}
 
 document.addEventListener("DOMContentLoaded",()=>{header();footer();stats();home();news();newsDetail();docs();tech();robot();highlight();contact();sousPages()});

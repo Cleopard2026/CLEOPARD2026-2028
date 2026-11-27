@@ -116,3 +116,130 @@ input:focus,textarea:focus{outline:2px solid var(--blue)}
  .doc{flex-direction:column;align-items:flex-start}
  .hero{padding:50px 0}
 }
+
+/* =====================================================
+   ANIMATIONS
+   ===================================================== */
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+
+/* ---------- Transition de page (vague) ---------- */
+html::before,html::after{content:"";position:fixed;left:0;top:-10vh;width:100%;height:120vh;z-index:10000;pointer-events:none;border-radius:50%/10vh;will-change:transform}
+html::before{background:linear-gradient(135deg,#1976D2,#4aa3f5);animation:wipeOut .9s .1s var(--ease) both}
+html::after{content:"CLEOPARD";display:flex;align-items:center;justify-content:center;background:var(--navy);color:#fff;font-weight:700;letter-spacing:.5rem;font-size:clamp(1.4rem,4vw,2.6rem);animation:wipeOut .9s var(--ease) both}
+html.leaving{pointer-events:none}
+html.leaving::before{animation:wipeIn .6s var(--ease) both}
+html.leaving::after{animation:wipeIn .6s .12s var(--ease) both}
+@keyframes wipeOut{from{transform:translateY(0)}to{transform:translateY(-120%)}}
+@keyframes wipeIn{from{transform:translateY(120%)}to{transform:translateY(0)}}
+
+/* ---------- Barre de progression ---------- */
+#progress{position:fixed;top:0;left:0;width:100%;height:3px;z-index:9999;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#7fb8f5,#1976D2,#7fb8f5);box-shadow:0 0 10px rgba(25,118,210,.6)}
+
+/* ---------- En-tête ---------- */
+.site-header{animation:dropIn .8s .55s var(--ease) both;transition:box-shadow .3s,background .3s}
+.site-header.scrolled{box-shadow:0 6px 22px rgba(0,0,0,.35)}
+.header-in{transition:min-height .3s var(--ease)}
+.logo strong{transition:letter-spacing .4s var(--ease)}
+.logo:hover strong{letter-spacing:3.5px}
+@keyframes dropIn{from{transform:translateY(-100%)}to{transform:translateY(0)}}
+
+.nav>ul>li>a{background-image:linear-gradient(var(--blue),var(--blue));background-repeat:no-repeat;background-position:left bottom;background-size:0% 100%;transition:background-size .4s var(--ease),padding .3s var(--ease)}
+.nav>ul>li>a:hover,.nav>ul>li>a.active{background-color:transparent;background-image:linear-gradient(var(--blue),var(--blue));background-size:100% 100%}
+
+@media(min-width:1001px){
+ .site-header.scrolled .header-in{min-height:58px}
+ .site-header.scrolled .nav>ul>li>a{padding-top:17px;padding-bottom:17px}
+ .dropdown{display:block;opacity:0;visibility:hidden;transform:translateY(14px);pointer-events:none;transition:opacity .25s,transform .35s var(--ease),visibility .25s}
+ .nav li:hover>.dropdown,.nav li.open>.dropdown{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+ .dropdown a{transition:background .2s,padding-left .25s var(--ease)}
+ .dropdown a:hover{padding-left:24px}
+}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#142D4E,#1976D2,#1b4f8f,#142D4E);background-size:300% 300%;animation:gradMove 16s ease infinite}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(45px);opacity:.35;pointer-events:none}
+.hero::before{width:380px;height:380px;background:#4aa3f5;top:-130px;right:-90px;animation:float1 10s ease-in-out infinite}
+.hero::after{width:300px;height:300px;background:#7fb8f5;bottom:-150px;left:30%;animation:float2 12s ease-in-out infinite}
+.hero .container{position:relative;z-index:1}
+.hero-net{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hero .container>*{animation:fadeUp .9s var(--ease) both;animation-delay:calc(.6s + var(--i,0)*.13s)}
+.hero .container>*:nth-child(2){--i:1}.hero .container>*:nth-child(3){--i:2}
+.hero .container>*:nth-child(4){--i:3}.hero .container>*:nth-child(5){--i:4}
+@keyframes gradMove{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes float1{0%,100%{transform:translate(0,0)}50%{transform:translate(-60px,50px)}}
+@keyframes float2{0%,100%{transform:translate(0,0)}50%{transform:translate(70px,-40px)}}
+@keyframes fadeUp{from{opacity:0;translate:0 34px}to{opacity:1;translate:0 0}}
+
+/* ---------- Titres de page ---------- */
+.page-head{position:relative;overflow:hidden}
+.page-head h1{animation:slideRight .9s .6s var(--ease) both}
+.page-head::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:3px;background:linear-gradient(90deg,transparent,#4aa3f5,transparent);transform:translateX(-100%);animation:sweep 2.8s 1.2s ease-in-out infinite}
+.breadcrumb{animation:fadeUp .7s .8s var(--ease) both}
+@keyframes slideRight{from{opacity:0;transform:translateX(-50px)}to{opacity:1;transform:none}}
+@keyframes sweep{0%{transform:translateX(-100%)}60%,100%{transform:translateX(100%)}}
+
+/* ---------- Apparition au défilement ---------- */
+.reveal{opacity:0}
+.reveal.in{animation:revealUp .9s var(--ease) both;animation-delay:var(--d,0s)}
+.boot .reveal.in{animation-delay:calc(var(--d,0s) + .55s)}
+.step.reveal.in{animation-name:revealLeft}
+@keyframes revealUp{from{opacity:0;translate:0 44px}to{opacity:1;translate:0 0}}
+@keyframes revealLeft{from{opacity:0;translate:-44px 0}to{opacity:1;translate:0 0}}
+.section-title::after{content:"";display:block;height:3px;width:0;margin-top:6px;background:linear-gradient(90deg,var(--blue),#7fb8f5);transition:width 1s .35s var(--ease)}
+.section-title.in::after{width:70px}
+
+/* ---------- Cartes & chiffres : relief 3D + lumière ---------- */
+.card,.stat{position:relative;--rx:0deg;--ry:0deg;transition:transform .25s ease-out,box-shadow .3s,border-color .3s}
+.card:hover,.stat:hover{transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(-6px)}
+.card::before,.stat::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(25,118,210,.15),transparent 60%)}
+.stat::before{background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(127,184,245,.3),transparent 62%)}
+.card:hover::before,.stat:hover::before{opacity:1}
+.stat:hover{box-shadow:0 14px 30px rgba(20,45,78,.35)}
+.card .more{transition:padding-left .3s var(--ease)}
+.card:hover .more{padding-left:8px}
+.stat b.done{animation:pop .6s var(--ease)}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+/* ---------- Boutons ---------- */
+.btn{position:relative;overflow:hidden;transition:transform .25s var(--ease),background .25s,border-color .25s,box-shadow .25s,color .25s}
+.btn::after{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,.5),transparent);transform:skewX(-20deg);pointer-events:none}
+.btn:hover::after{animation:shine .8s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(25,118,210,.35)}
+.btn:active{transform:scale(.96)}
+@keyframes shine{to{left:140%}}
+
+/* ---------- Listes, filtres, documents ---------- */
+.doc{transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
+.doc:hover{transform:translateX(8px);border-color:var(--blue);box-shadow:0 8px 20px rgba(20,45,78,.12)}
+.filters button,.pager button{transition:background .25s,color .25s,transform .25s var(--ease),box-shadow .25s}
+.filters button:hover,.pager button:hover{transform:translateY(-2px);box-shadow:0 5px 12px rgba(25,118,210,.25)}
+.timeline .step.in::before{animation:dotPulse 2.4s 1s infinite}
+@keyframes dotPulse{0%{box-shadow:0 0 0 0 rgba(25,118,210,.55)}70%,100%{box-shadow:0 0 0 12px rgba(25,118,210,0)}}
+tr td{transition:background .2s}
+tr:hover td{background:var(--sky)}
+.note{transition:transform .3s var(--ease),box-shadow .3s}
+.note:hover{transform:translateX(6px);box-shadow:0 6px 16px rgba(20,45,78,.12)}
+
+/* ---------- Formulaire ---------- */
+input,textarea,select{transition:border-color .25s,box-shadow .25s}
+input:focus,textarea:focus{box-shadow:0 0 0 5px rgba(25,118,210,.18)}
+.field:focus-within label{color:var(--blue)}
+label{transition:color .25s}
+.err:not(:empty){animation:shake .45s}
+.ok{animation:popIn .6s var(--ease)}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@keyframes popIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+
+/* ---------- Pied de page & bouton haut ---------- */
+.footer a{transition:color .2s,padding-left .25s var(--ease)}
+.footer li a:hover{padding-left:6px;color:#fff;text-decoration:none}
+#top{animation:popIn .4s var(--ease);transition:transform .25s var(--ease),background .25s,box-shadow .25s}
+#top:hover{transform:translateY(-5px);background:var(--navy);box-shadow:0 8px 18px rgba(0,0,0,.3)}
+
+/* ---------- Accessibilité : mouvement réduit ---------- */
+@media(prefers-reduced-motion:reduce){
+ html::before,html::after{display:none}
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ .reveal{opacity:1!important}
+ .hero-net{display:none}
+}

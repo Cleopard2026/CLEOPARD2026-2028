@@ -81,7 +81,7 @@ function footer(){
 function newsCard(n){return `<article class="card"><div class="meta">${fdate(n.date)}<span class="tag">${n.cat}</span></div><h3>${n.titre}</h3><p>${n.desc}</p><a class="more" href="actualite.html?id=${n.id}">Consulter →</a></article>`}
 function stats(){const e=$("#stats");if(!e)return;
  e.innerHTML=CHIFFRES.map(c=>`<div class="stat"><b data-n="${c[1]}">0</b>${c[0]}</div>`).join("");
- e.querySelectorAll("b").forEach(b=>{let v=0,n=+b.dataset.n;const i=setInterval(()=>{b.textContent=++v;if(v>=n)clearInterval(i)},60)})}
+}
 function home(){const e=$("#newsHome");if(e)e.innerHTML=NEWS.slice(0,3).map(newsCard).join("")}
 
 /* ====== ACTUALITÉS ====== */
@@ -159,4 +159,92 @@ function contact(){const f=$("#contactForm");if(!f)return;
   window.location.href=lien;
   f.reset()}}
 
-document.addEventListener("DOMContentLoaded",()=>{header();footer();stats();home();news();newsDetail();docs();tech();robot();highlight();contact();sousPages()});
+/* ====== ANIMATIONS ====== */
+function animations(){
+ const reduit=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const root=document.documentElement;
+
+ /* 1. Transition de page : la vague se referme puis on change de page */
+ addEventListener("pageshow",e=>{if(e.persisted)root.classList.remove("leaving")});
+ document.addEventListener("click",e=>{
+  const a=e.target.closest&&e.target.closest("a[href]");
+  if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  if((a.target&&a.target!=="_self")||a.hasAttribute("download")||reduit)return;
+  const u=new URL(a.href,location.href);
+  if(!/^https?:$/.test(u.protocol)||u.origin!==location.origin)return;
+  if(u.pathname===location.pathname&&u.search===location.search)return;
+  e.preventDefault();
+  root.classList.add("leaving");
+  setTimeout(()=>{location.href=u.href},720)});
+
+ /* 2. Barre de progression + en-tête qui se réduit */
+ const bar=document.createElement("div");bar.id="progress";document.body.appendChild(bar);
+ const hd=$(".site-header");
+ const onScroll=()=>{const m=root.scrollHeight-innerHeight;
+  bar.style.transform="scaleX("+(m>0?scrollY/m:0)+")";
+  if(hd)hd.classList.toggle("scrolled",scrollY>40)};
+ addEventListener("scroll",onScroll,{passive:true});onScroll();
+
+ /* 3. Apparition des éléments au défilement */
+ const SEL=".section-title,.card,.stat,.doc,.step,.note,.table-wrap,.fgrid>div,.block>p,.block>ul,.block pre,.search,.filters,.field";
+ root.classList.add("boot");setTimeout(()=>root.classList.remove("boot"),2200);
+ const io=new IntersectionObserver(es=>es.forEach(en=>{
+  if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target)}}),
+  {threshold:.12,rootMargin:"0px 0px -5% 0px"});
+ const vus=new WeakSet();
+ const ajoute=el=>{
+  if(vus.has(el)||el.closest(".hero"))return;vus.add(el);
+  const freres=[...el.parentElement.children].filter(x=>x.matches(SEL));
+  el.style.setProperty("--d",Math.min(freres.indexOf(el),6)*.09+"s");
+  el.classList.add("reveal");io.observe(el)};
+ const scanne=n=>{if(n.nodeType!==1)return;if(n.matches(SEL))ajoute(n);n.querySelectorAll(SEL).forEach(ajoute)};
+ scanne(document.body);
+ new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(scanne))).observe(document.body,{childList:true,subtree:true});
+
+ /* 4. Chiffres clés : compteur animé */
+ const cnt=new IntersectionObserver(es=>es.forEach(en=>{
+  if(!en.isIntersecting)return;cnt.unobserve(en.target);
+  const b=en.target,n=+b.dataset.n;
+  if(reduit||!n){b.textContent=n;return}
+  const t0=performance.now(),dur=1500;
+  const pas=t=>{const p=Math.min((t-t0)/dur,1);b.textContent=Math.round(n*(1-Math.pow(1-p,3)));
+   if(p<1)requestAnimationFrame(pas);else b.classList.add("done")};
+  requestAnimationFrame(pas)}),{threshold:.6});
+ document.querySelectorAll(".stat b[data-n]").forEach(b=>cnt.observe(b));
+
+ /* 5. Cartes : relief 3D et lumière qui suit la souris */
+ if(!reduit&&matchMedia("(hover:hover)").matches){
+  document.addEventListener("mousemove",e=>{
+   const c=e.target.closest&&e.target.closest(".card,.stat");if(!c)return;
+   const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   c.style.setProperty("--mx",(x*100)+"%");c.style.setProperty("--my",(y*100)+"%");
+   c.style.setProperty("--rx",((.5-y)*7).toFixed(2)+"deg");c.style.setProperty("--ry",((x-.5)*9).toFixed(2)+"deg")},{passive:true});
+  document.addEventListener("mouseout",e=>{
+   const c=e.target.closest&&e.target.closest(".card,.stat");
+   if(c&&!c.contains(e.relatedTarget)){c.style.setProperty("--rx","0deg");c.style.setProperty("--ry","0deg")}})}
+
+ /* 6. Hero : réseau de points animé (réagit à la souris) */
+ const hero=$(".hero");
+ if(hero&&!reduit){
+  const cv=document.createElement("canvas");cv.className="hero-net";hero.prepend(cv);
+  const ctx=cv.getContext("2d"),souris={x:-999,y:-999};let W=0,H=0,P=[],vis=true;
+  const taille=()=>{W=cv.width=hero.offsetWidth;H=cv.height=hero.offsetHeight;
+   P=Array.from({length:Math.min(Math.round(W*H/16000),90)},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.45,vy:(Math.random()-.5)*.45}))};
+  taille();addEventListener("resize",taille);
+  hero.addEventListener("mousemove",e=>{const r=hero.getBoundingClientRect();souris.x=e.clientX-r.left;souris.y=e.clientY-r.top});
+  hero.addEventListener("mouseleave",()=>{souris.x=-999});
+  new IntersectionObserver(es=>{vis=es[0].isIntersecting}).observe(hero);
+  const trait=(x1,y1,x2,y2,c)=>{ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
+  const boucle=()=>{requestAnimationFrame(boucle);if(!vis||document.hidden)return;
+   ctx.clearRect(0,0,W,H);
+   for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+    ctx.beginPath();ctx.arc(p.x,p.y,1.8,0,6.283);ctx.fillStyle="rgba(255,255,255,.75)";ctx.fill()}
+   for(let i=0;i<P.length;i++){
+    for(let j=i+1;j<P.length;j++){const dx=P[i].x-P[j].x,dy=P[i].y-P[j].y,d=dx*dx+dy*dy;
+     if(d<14400)trait(P[i].x,P[i].y,P[j].x,P[j].y,"rgba(180,215,255,"+(.38*(1-d/14400))+")")}
+    const dx=P[i].x-souris.x,dy=P[i].y-souris.y,d=dx*dx+dy*dy;
+    if(d<25000)trait(P[i].x,P[i].y,souris.x,souris.y,"rgba(255,255,255,"+(.7*(1-d/25000))+")")}};
+  boucle()}
+}
+
+document.addEventListener("DOMContentLoaded",()=>{header();footer();stats();home();news();newsDetail();docs();tech();robot();highlight();contact();sousPages();animations()});

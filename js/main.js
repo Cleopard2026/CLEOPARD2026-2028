@@ -144,6 +144,7 @@ function highlight(){document.querySelectorAll("pre code").forEach(c=>{
  c.innerHTML=t})}
 
 /* ====== CONTACT ====== */
+const MAIL_ENDPOINT="https://formsubmit.co/ajax/kgrare@lyceejacquesprevert.fr";
 function contact(){const f=$("#contactForm");if(!f)return;
  f.onsubmit=e=>{e.preventDefault();let ok=true;
   f.querySelectorAll(".err").forEach(x=>x.textContent="");
@@ -151,6 +152,20 @@ function contact(){const f=$("#contactForm");if(!f)return;
   ["nom","prenom","sujet","message"].forEach(n=>{if(!f[n].value.trim())err(n,"Champ obligatoire.")});
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value))err("email","Adresse e-mail invalide.");
   if(!f.consent.checked)err("consent","Votre consentement est requis.");
-  if(ok){$("#confirm").style.display="block";f.reset()}}}
+  if(!ok)return;
+  const btn=f.querySelector("button[type=submit]"),conf=$("#confirm"),fail=$("#confirmErr");
+  conf.style.display="none";fail.style.display="none";
+  btn.disabled=true;const label=btn.textContent;btn.textContent="Envoi en cours...";
+  const data={
+   nom:f.nom.value.trim(),prenom:f.prenom.value.trim(),email:f.email.value.trim(),
+   message:f.message.value.trim(),
+   _subject:"[CLEOPARD] "+f.sujet.value.trim(),
+   _template:"table",_captcha:"false",_honey:f._honey.value
+  };
+  fetch(MAIL_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(data)})
+   .then(r=>r.json().then(j=>({ok:r.ok,j})))
+   .then(({ok,j})=>{if(ok&&String(j.success)!=="false"){conf.style.display="block";f.reset()}else throw new Error(j.message||"Erreur")})
+   .catch(()=>{fail.style.display="block"})
+   .finally(()=>{btn.disabled=false;btn.textContent=label})}}
 
 document.addEventListener("DOMContentLoaded",()=>{header();footer();stats();home();news();newsDetail();docs();tech();robot();highlight();contact();sousPages()});

@@ -243,3 +243,47 @@ label{transition:color .25s}
  .reveal{opacity:1!important}
  .hero-net{display:none}
 }
+
+/* =====================================================
+   ZONE ADMIN (bouton secret, code, messages)
+   ===================================================== */
+#secret{position:fixed;top:0;right:0;width:22px;height:22px;z-index:300;padding:0;border:0;background:transparent;opacity:0;cursor:default;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+
+.pin-box{max-width:340px;margin:0 auto;text-align:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:30px 26px;box-shadow:0 14px 40px rgba(20,45,78,.12)}
+.pin-help{color:#667;margin-bottom:18px}
+.dots{display:flex;justify-content:center;gap:16px;margin-bottom:22px}
+.dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--blue);transition:background .2s,transform .25s var(--ease)}
+.dots i.on{background:var(--blue);transform:scale(1.2)}
+.dots.bad{animation:shake .45s}.dots.bad i{border-color:#c62828;background:#c62828}
+.dots.good i{background:#2e7d32;border-color:#2e7d32;transform:scale(1.3)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pad button{height:62px;font-size:1.5rem;font-weight:600;border:1px solid var(--line);background:var(--grey);color:var(--navy);border-radius:12px;cursor:pointer;transition:transform .15s var(--ease),background .2s,color .2s,box-shadow .2s}
+.pad button:hover{background:var(--sky);box-shadow:0 5px 12px rgba(25,118,210,.2)}
+.pad button:active{transform:scale(.92);background:var(--blue);color:#fff}
+.pad button.alt{font-size:1.1rem;color:#667}
+.pin-err{margin-top:14px;min-height:1.3em;font-size:.95rem}
+
+.admin-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.admin-bar .search{flex:1 1 280px;margin-bottom:0}
+.admin-bar .filters{margin:0}
+.admin-actions{display:flex;flex-wrap:wrap;gap:8px}
+.admin-actions .btn{margin:0;padding:8px 16px;font-size:.92rem}
+#msgCount{margin:14px 0}
+.msg{background:#fff;border:1px solid var(--line);border-left:5px solid #b9c4d0;border-radius:8px;padding:18px 20px;margin-bottom:16px;transition:box-shadow .3s,transform .3s var(--ease)}
+.msg:hover{box-shadow:0 8px 22px rgba(20,45,78,.12);transform:translateX(4px)}
+.msg.new{border-left-color:var(--blue);background:linear-gradient(90deg,var(--sky),#fff 40%)}
+.msg-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.msg-top time{font-size:.85rem;color:#667}
+.badge{display:inline-block;background:var(--blue);color:#fff;font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:20px;margin-left:8px;animation:pop .8s var(--ease)}
+.msg h3{margin:8px 0 6px}
+.msg-body{white-space:pre-wrap;word-break:break-word;margin-bottom:14px}
+.msg-actions{display:flex;flex-wrap:wrap;gap:8px}
+.msg-actions .btn{margin:0;padding:7px 16px;font-size:.9rem}
+.btn.ghost{background:transparent;color:var(--blue)}.btn.ghost:hover{background:var(--blue);color:#fff}
+.btn.danger{background:transparent;color:#c62828;border-color:#c62828}.btn.danger:hover{background:#c62828;border-color:#c62828;color:#fff;box-shadow:0 10px 20px rgba(198,40,40,.3)}
+
+.msg.out{animation:msgOut .45s var(--ease) forwards;pointer-events:none}
+@keyframes msgOut{to{opacity:0;transform:translateX(60px) scale(.96);max-height:0;padding-top:0;padding-bottom:0;margin-bottom:0}}
+.done-box{display:inline-flex;align-items:center;gap:8px;margin:0 0 0 6px;font-weight:600;cursor:pointer;color:#2e7d32}
+.done-box input{width:20px;height:20px;accent-color:#2e7d32;cursor:pointer}
+.done-box small{font-weight:400;color:#667}

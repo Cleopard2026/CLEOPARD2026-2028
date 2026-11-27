@@ -143,21 +143,85 @@ function highlight(){document.querySelectorAll("pre code").forEach(c=>{
  t=t.replace(/(\/\/.*)|\b(void|int|if|else|while|for|return|const|float)\b|\b(\d+)\b|("[^"]*")/g,(m,a,b,n,s)=>a?`<span class="c">${a}</span>`:b?`<span class="k">${b}</span>`:n?`<span class="n">${n}</span>`:`<span class="s">${s}</span>`);
  c.innerHTML=t})}
 
+/* ====== MESSAGES (base de données) ======
+   Pour recevoir les messages sur la page admin, renseigner ces 2 lignes (voir supabase-setup.sql).
+   Tant qu'elles sont vides, le site fonctionne en "mode local" (mailto + stockage dans ce navigateur). */
+const SUPABASE_URL="";
+const SUPABASE_KEY="";
+const HASH_LOCAL="a7a0735d0c6993489ed3c7dc353dc82608976c9d5485356992391ff7a26a344f";
+const dbActive=()=>!!(SUPABASE_URL&&SUPABASE_KEY);
+const LS_MSG="cleo_messages";
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS_MSG)||"[]")}catch(e){return[]}};
+const lsSet=a=>{try{localStorage.setItem(LS_MSG,JSON.stringify(a))}catch(e){}};
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function rest(chemin,corps,prefer){
+ const h={"apikey":SUPABASE_KEY,"Content-Type":"application/json"};
+ if(SUPABASE_KEY.startsWith("eyJ"))h.Authorization="Bearer "+SUPABASE_KEY;
+ if(prefer)h.Prefer=prefer;
+ const r=await fetch(SUPABASE_URL.replace(/\/$/,"")+"/rest/v1/"+chemin,{method:"POST",headers:h,body:JSON.stringify(corps)});
+ const t=await r.text();
+ if(!r.ok)throw new Error(t||("HTTP "+r.status));
+ return t?JSON.parse(t):null}
+const DB={
+ async envoyer(m){
+  if(dbActive()){await rest("messages",m,"return=minimal");return}
+  const a=lsGet();a.unshift({...m,id:Date.now(),created_at:new Date().toISOString(),lu:false});lsSet(a)},
+ async liste(code){
+  if(dbActive())return await rest("rpc/admin_lister",{code});
+  return lsGet()},
+ async lu(code,id,v){
+  if(dbActive()){await rest("rpc/admin_maj",{code,mid:id,nouveau_lu:v});return}
+  lsSet(lsGet().map(m=>m.id===id?{...m,lu:v}:m))},
+ async supprimer(code,id){
+  if(dbActive()){await rest("rpc/admin_suppr",{code,mid:id});return}
+  lsSet(lsGet().filter(m=>m.id!==id))},
+ async verifier(code){
+  if(dbActive()){
+   try{await rest("rpc/admin_lister",{code});return true}
+   catch(e){if(/code invalide/i.test(e.message))return false;throw e}}
+  return (await sha("cleopard-"+code))===HASH_LOCAL}
+};
+async function envoyerMail(m){
+ try{
+  const r=await fetch("https://formsubmit.co/ajax/"+MAIL_DEST,{method:"POST",
+   headers:{"Content-Type":"application/json","Accept":"application/json"},
+   body:JSON.stringify({nom:m.nom,prenom:m.prenom,email:m.email,sujet:m.sujet,message:m.message,
+    _subject:"[CLEOPARD] "+m.sujet,_template:"table",_captcha:"false"})});
+  const j=await r.json();
+  return r.ok&&String(j.success)==="true"}
+ catch(e){return false}}
+function allerA(url){
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches){location.href=url;return}
+ document.documentElement.classList.add("leaving");setTimeout(()=>{location.href=url},720)}
+
 /* ====== CONTACT ====== */
 const MAIL_DEST="kgrare@lyceejacquesprevert.fr";
 function contact(){const f=$("#contactForm");if(!f)return;
- f.onsubmit=e=>{e.preventDefault();let ok=true;
+ f.onsubmit=async e=>{e.preventDefault();let ok=true;
   f.querySelectorAll(".err").forEach(x=>x.textContent="");
   const err=(n,m)=>{f.querySelector(`[data-e=${n}]`).textContent=m;ok=false};
   ["nom","prenom","sujet","message"].forEach(n=>{if(!f[n].value.trim())err(n,"Champ obligatoire.")});
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.value))err("email","Adresse e-mail invalide.");
   if(!f.consent.checked)err("consent","Votre consentement est requis.");
   if(!ok)return;
-  const corps="Nom : "+f.nom.value.trim()+"\r\nPrénom : "+f.prenom.value.trim()+"\r\nE-mail : "+f.email.value.trim()+"\r\n\r\n"+f.message.value.trim();
-  const lien="mailto:"+MAIL_DEST+"?subject="+encodeURIComponent("[CLEOPARD] "+f.sujet.value.trim())+"&body="+encodeURIComponent(corps);
-  $("#confirm").style.display="block";
-  window.location.href=lien;
-  f.reset()}}
+  const btn=f.querySelector("button[type=submit]"),conf=$("#confirm"),label=btn.textContent;
+  const m={nom:f.nom.value.trim(),prenom:f.prenom.value.trim(),email:f.email.value.trim(),sujet:f.sujet.value.trim(),message:f.message.value.trim()};
+  btn.disabled=true;btn.textContent="Envoi en cours...";conf.style.display="none";
+  try{
+   const mailOk=await envoyerMail(m);
+   let baseOk=false;
+   try{await DB.envoyer(m);baseOk=true}catch(e){}
+   const envoye=mailOk||(dbActive()&&baseOk);
+   if(!envoye&&dbActive())throw new Error("echec");
+   conf.style.cssText="";
+   conf.textContent=envoye?"Merci ! Votre message a bien été envoyé.":"Merci ! Votre application de messagerie s'ouvre avec votre message : cliquez sur « Envoyer » dans celle-ci pour l'adresser à notre équipe.";
+   conf.style.display="block";
+   if(!envoye){
+    const corps="Nom : "+m.nom+"\r\nPrénom : "+m.prenom+"\r\nE-mail : "+m.email+"\r\n\r\n"+m.message;
+    window.location.href="mailto:"+MAIL_DEST+"?subject="+encodeURIComponent("[CLEOPARD] "+m.sujet)+"&body="+encodeURIComponent(corps)}
+   f.reset()}
+  catch(e){conf.textContent="Désolé, l'envoi a échoué. Veuillez réessayer plus tard.";conf.style.cssText="display:block;background:#fdecea;border-left-color:#c62828"}
+  finally{btn.disabled=false;btn.textContent=label}}}
 
 /* ====== ANIMATIONS ====== */
 function animations(){
@@ -186,7 +250,7 @@ function animations(){
  addEventListener("scroll",onScroll,{passive:true});onScroll();
 
  /* 3. Apparition des éléments au défilement */
- const SEL=".section-title,.card,.stat,.doc,.step,.note,.table-wrap,.fgrid>div,.block>p,.block>ul,.block pre,.search,.filters,.field";
+ const SEL=".section-title,.card,.stat,.doc,.step,.note,.table-wrap,.fgrid>div,.block>p,.block>ul,.block pre,.search,.filters,.field,.msg,.pin-box";
  root.classList.add("boot");setTimeout(()=>root.classList.remove("boot"),2200);
  const io=new IntersectionObserver(es=>es.forEach(en=>{
   if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target)}}),
@@ -247,4 +311,79 @@ function animations(){
   boucle()}
 }
 
-document.addEventListener("DOMContentLoaded",()=>{header();footer();stats();home();news();newsDetail();docs();tech();robot();highlight();contact();sousPages();animations()});
+
+/* ====== BOUTON SECRET (appui long 5 s en haut à droite) ====== */
+function secret(){
+ if(/(acces|admin)\.html$/.test(location.pathname))return;
+ const b=document.createElement("button");b.id="secret";b.type="button";b.tabIndex=-1;b.setAttribute("aria-hidden","true");
+ document.body.appendChild(b);let t=null;
+ const stop=()=>{clearTimeout(t);t=null};
+ b.addEventListener("pointerdown",e=>{e.preventDefault();stop();t=setTimeout(()=>{t=null;allerA("acces.html")},5000)});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,stop));
+ b.addEventListener("contextmenu",e=>e.preventDefault())}
+
+/* ====== PAGE CODE D'ACCÈS ====== */
+function acces(){const pad=$("#pad");if(!pad)return;
+ if(sessionStorage.getItem("cleo_code")){allerA("admin.html");return}
+ const dots=[...document.querySelectorAll("#dots i")],box=$("#dots"),err=$("#pinErr");
+ let code="",essais=0,bloque=0,occupe=false;
+ const maj=()=>dots.forEach((d,i)=>d.classList.toggle("on",i<code.length));
+ const ajoute=c=>{if(occupe||Date.now()<bloque||code.length>=4)return;code+=c;maj();if(code.length===4)valide()};
+ const efface=()=>{if(!occupe){code=code.slice(0,-1);maj()}};
+ async function valide(){
+  occupe=true;err.textContent="";const c=code;
+  try{
+   if(await DB.verifier(c)){sessionStorage.setItem("cleo_code",c);box.classList.add("good");allerA("admin.html");return}
+   essais++;
+   box.classList.add("bad");setTimeout(()=>box.classList.remove("bad"),500);
+   if(essais>=5){bloque=Date.now()+30000;essais=0;err.textContent="Trop d'essais. Patientez 30 secondes."}
+   else err.textContent="Code incorrect."}
+  catch(e){err.textContent="Connexion impossible. Réessayez."}
+  code="";maj();occupe=false}
+ "123456789".split("").concat(["C","0","⌫"]).forEach(k=>{
+  const b=document.createElement("button");b.type="button";b.textContent=k;
+  if(k==="C"){b.className="alt";b.onclick=()=>{code="";maj();err.textContent=""}}
+  else if(k==="⌫"){b.className="alt";b.onclick=efface}
+  else b.onclick=()=>ajoute(k);
+  pad.appendChild(b)});
+ document.addEventListener("keydown",e=>{if(/^\d$/.test(e.key))ajoute(e.key);else if(e.key==="Backspace")efface()})}
+
+/* ====== PAGE ADMIN : messages reçus ====== */
+function admin(){const L=$("#msgList");if(!L)return;
+ const code=sessionStorage.getItem("cleo_code");
+ if(!code){location.replace("acces.html");return}
+ let data=[],q="";
+ const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+ const date=d=>new Date(d).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"});
+ if(!dbActive()){const i=$("#modeInfo");i.style.display="block";
+  i.innerHTML="<strong>Information.</strong> Les messages des visiteurs arrivent dans la boîte <strong>"+esc(MAIL_DEST)+"</strong> : réponds-y depuis ta messagerie. Cette page liste les messages envoyés depuis <u>cet appareil</u> (utile pour tester)."}
+ const sortie=()=>{sessionStorage.removeItem("cleo_code");allerA("index.html")};
+ async function charge(silencieux){
+  try{data=await DB.liste(code);dessine()}
+  catch(e){
+   if(/code invalide/i.test(e.message)){sessionStorage.removeItem("cleo_code");location.replace("acces.html");return}
+   if(!silencieux)L.innerHTML='<div class="note">Impossible de charger les messages. Vérifie la connexion.</div>'}}
+ function dessine(){
+  const liste=data.filter(m=>!q||[m.nom,m.prenom,m.email,m.sujet,m.message].join(" ").toLowerCase().includes(q));
+  $("#msgCount").innerHTML="<strong>"+data.length+"</strong> message"+(data.length>1?"s":"")+" à traiter";
+  if(!liste.length){L.innerHTML='<div class="note">'+(data.length?"Aucun message ne correspond.":"Aucun message à traiter.")+"</div>";return}
+  L.innerHTML=liste.map(m=>{
+   const cite=String(m.message||"").split("\n").map(l=>"> "+l).join("\n");
+   const rep="mailto:"+encodeURIComponent(m.email).replace("%40","@")+"?subject="+encodeURIComponent("Re: "+m.sujet)+"&body="+encodeURIComponent("Bonjour "+m.prenom+",\n\n\n\n---\nLe "+date(m.created_at)+", "+m.prenom+" "+m.nom+" a écrit :\n"+cite);
+   return '<article class="msg" data-id="'+esc(m.id)+'">'
+    +'<div class="msg-top"><div><strong>'+esc(m.prenom)+" "+esc(m.nom)+'</strong><br><a href="mailto:'+esc(m.email)+'">'+esc(m.email)+"</a></div><time>"+esc(date(m.created_at))+"</time></div>"
+    +"<h3>"+esc(m.sujet)+'</h3><p class="msg-body">'+esc(m.message)+"</p>"
+    +'<div class="msg-actions"><a class="btn" href="'+esc(rep)+'">Répondre</a>'
+    +'<label class="done-box"><input type="checkbox" data-act="done"> Répondu <small>(supprime le message)</small></label></div></article>'}).join("")}
+ L.addEventListener("change",async e=>{
+  const c=e.target.closest("input[data-act=done]");if(!c||!c.checked)return;
+  const art=c.closest(".msg"),id=art.dataset.id,m=data.find(x=>String(x.id)===id);if(!m)return;
+  art.classList.add("out");
+  try{await DB.supprimer(code,m.id);setTimeout(()=>charge(true),450)}
+  catch(err){art.classList.remove("out");c.checked=false;alert("Suppression impossible : "+err.message)}});
+ $("#msgSearch").oninput=e=>{q=e.target.value.trim().toLowerCase();dessine()};
+ $("#btnRefresh").onclick=()=>charge();
+ $("#btnOut").onclick=sortie;
+ charge();setInterval(()=>{if(!document.hidden)charge(true)},30000)}
+
+document.addEventListener("DOMContentLoaded",()=>{header();footer();stats();home();news();newsDetail();docs();tech();robot();highlight();contact();sousPages();animations();secret();acces();admin()});
